@@ -1,5 +1,5 @@
 // ============================================================================
-// AVÍCOLA CÁRDENAS - CLIENT SIDE JAVASCRIPT
+// CRÍO POLLO - CLIENT SIDE JAVASCRIPT
 // Sincronización en vivo con el backend PHP (api.php)
 // ============================================================================
 
@@ -12,7 +12,6 @@ document.addEventListener('DOMContentLoaded', () => {
     fetchServerData();
     initSubpartRows();
     initCharts();
-    setInterval(fetchServerData, 5000);
 });
 
 // Petición AJAX para obtener el estado completo del backend PHP (api.php)
@@ -46,15 +45,13 @@ function switchTab(tabId, element) {
     document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
     document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
     
-    const target = document.getElementById(tabId);
-    if (target) target.classList.add('active');
+    document.getElementById(tabId).classList.add('active');
     if (element) element.classList.add('active');
 }
 
 // Renderizado de vistas y elementos
 function renderAll() {
     renderSelects();
-    renderCatalogTable();
     renderProductsTable();
     renderInventoryTable();
     renderMetrics();
@@ -65,52 +62,20 @@ function renderSelects() {
     const purchaseSelect = document.getElementById('purchaseProductSelect');
     const parentSelect = document.getElementById('parentProductSelect');
 
-    const prevProd = productSelect ? productSelect.value : '';
-    const prevPurch = purchaseSelect ? purchaseSelect.value : '';
-    const prevParent = parentSelect ? parentSelect.value : '';
-
     let optionsHTML = '<option value="">-- Seleccionar Producto --</option>';
-    let parentOptionsHTML = '<option value="">-- Seleccionar Pieza Matriz --</option>';
-
+    let parentOptionsHTML = '<option value="">-- Seleccionar Producto --</option>';
     products.forEach(p => {
-        optionsHTML += `<option value="${p.id}">${p.name} ($${Number(p.price).toFixed(2)}/kg)</option>`;
+        optionsHTML += `<option value="${p.id}">${p.name} ($${p.price.toFixed(2)}/kg)</option>`;
         parentOptionsHTML += `<option value="${p.id}">${p.name}</option>`;
     });
 
-    if (productSelect) {
-        productSelect.innerHTML = optionsHTML;
-        productSelect.value = prevProd;
-    }
-    if (purchaseSelect) {
-        purchaseSelect.innerHTML = optionsHTML;
-        purchaseSelect.value = prevPurch;
-    }
-    if (parentSelect) {
-        parentSelect.innerHTML = parentOptionsHTML;
-        parentSelect.value = prevParent;
-    }
+    if (productSelect) productSelect.innerHTML = optionsHTML;
+    if (purchaseSelect) purchaseSelect.innerHTML = optionsHTML;
+    if (parentSelect) parentSelect.innerHTML = parentOptionsHTML;
 
     updateStockDisplay();
     updateParentStockInfo();
     updateSubpartOptions();
-}
-
-function renderCatalogTable() {
-    const tbody = document.getElementById('catalogTableBody');
-    if (!tbody || products.length === 0) return;
-
-    tbody.innerHTML = '';
-    products.forEach(p => {
-        const catLabel = p.type === 'producto' ? 'Producto Entero' : 'Pieza / Corte';
-        tbody.innerHTML += `
-            <tr>
-                <td>#${p.id}</td>
-                <td>${catLabel}</td>
-                <td><strong>${p.name}</strong></td>
-                <td>$${Number(p.price).toFixed(2)}</td>
-            </tr>
-        `;
-    });
 }
 
 function renderProductsTable() {
@@ -122,10 +87,10 @@ function renderProductsTable() {
         let badgeClass = 'badge-available';
         let badgeText = 'Disponible';
 
-        if (Number(p.qty) === 0) {
+        if (p.qty === 0) {
             badgeClass = 'badge-out';
             badgeText = 'Agotado';
-        } else if (Number(p.qty) < 10) {
+        } else if (p.qty < 10) {
             badgeClass = 'badge-warning';
             badgeText = 'Stock Bajo';
         }
@@ -134,7 +99,7 @@ function renderProductsTable() {
             <tr>
                 <td><strong>${p.name}</strong></td>
                 <td>${p.qty} kg</td>
-                <td>$${Number(p.price).toFixed(2)}</td>
+                <td>$${p.price.toFixed(2)}</td>
                 <td><span class="badge ${badgeClass}">${badgeText}</span></td>
             </tr>
         `;
@@ -147,16 +112,16 @@ function renderInventoryTable() {
 
     tbody.innerHTML = '';
     products.forEach(p => {
-        const totalValue = Number(p.qty) * Number(p.price);
-        let badgeClass = Number(p.qty) > 0 ? 'badge-available' : 'badge-out';
-        let badgeText = Number(p.qty) > 0 ? 'En Cámara' : 'Sin Stock';
+        const totalValue = p.qty * p.price;
+        let badgeClass = p.qty > 0 ? 'badge-available' : 'badge-out';
+        let badgeText = p.qty > 0 ? 'En Cámara' : 'Sin Stock';
 
         tbody.innerHTML += `
             <tr>
                 <td>#${p.id}</td>
                 <td><strong>${p.name}</strong></td>
                 <td>${p.qty} kg</td>
-                <td>$${Number(p.price).toFixed(2)}</td>
+                <td>$${p.price.toFixed(2)}</td>
                 <td><strong>$${totalValue.toFixed(2)}</strong></td>
                 <td><span class="badge ${badgeClass}">${badgeText}</span></td>
             </tr>
@@ -178,15 +143,12 @@ function renderMetrics() {
 
 function addNewProduct(e) {
     e.preventDefault();
-    const typeEl = document.getElementById('newProdType');
-    const type = typeEl ? typeEl.value : 'pieza';
     const name = document.getElementById('newProdName').value.trim();
     const price = parseFloat(document.getElementById('newProdPrice').value);
     const qty = parseFloat(document.getElementById('newProdQty').value);
 
     const formData = new FormData();
     formData.append('action', 'add_product');
-    formData.append('type', type);
     formData.append('name', name);
     formData.append('price', price);
     formData.append('qty', qty);
@@ -199,22 +161,18 @@ function addNewProduct(e) {
             document.getElementById('productForm').reset();
             fetchServerData();
         }
-    })
-    .catch(err => console.error("Error al registrar producto:", err));
+    });
 }
 
 function addStock(e) {
     e.preventDefault();
-    const prodId = parseInt(document.getElementById('purchaseProductSelect').value, 10);
+    const prodId = parseInt(document.getElementById('purchaseProductSelect').value);
     const qty = parseFloat(document.getElementById('purchaseQty').value);
-    const costInput = document.getElementById('purchaseCost');
-    const cost = costInput ? (parseFloat(costInput.value) || 0) : 0;
 
     const formData = new FormData();
     formData.append('action', 'add_stock');
     formData.append('product_id', prodId);
     formData.append('qty', qty);
-    formData.append('cost', cost);
 
     fetch('api.php', { method: 'POST', body: formData })
     .then(res => res.json())
@@ -224,8 +182,7 @@ function addStock(e) {
             document.getElementById('purchaseForm').reset();
             fetchServerData();
         }
-    })
-    .catch(err => console.error("Error al registrar compra:", err));
+    });
 }
 
 function updateStockDisplay() {
@@ -233,24 +190,22 @@ function updateStockDisplay() {
     const display = document.getElementById('stockDisplay');
     if (!select || !display) return;
 
-    const prodId = parseInt(select.value, 10);
-    const product = products.find(p => Number(p.id) === prodId);
+    const prodId = parseInt(select.value);
+    const product = products.find(p => p.id === prodId);
     display.textContent = product ? product.qty : 0;
 }
 
 function handleOrder(e) {
     e.preventDefault();
     const client = document.getElementById('clientName').value.trim();
-    const prodId = parseInt(document.getElementById('productSelect').value, 10);
+    const prodId = parseInt(document.getElementById('productSelect').value);
     const qty = parseFloat(document.getElementById('orderQty').value);
 
     const alertSuccess = document.getElementById('alertSuccess');
     const alertWarning = document.getElementById('alertWarning');
     const alertDanger = document.getElementById('alertDanger');
 
-    [alertSuccess, alertWarning, alertDanger].forEach(a => {
-        if (a) a.style.display = 'none';
-    });
+    [alertSuccess, alertWarning, alertDanger].forEach(a => a.style.display = 'none');
 
     const formData = new FormData();
     formData.append('action', 'create_order');
@@ -263,15 +218,14 @@ function handleOrder(e) {
     .then(res => {
         if (res.success) {
             document.getElementById('alertMsg').textContent = res.message;
-            if (alertSuccess) alertSuccess.style.display = 'flex';
+            alertSuccess.style.display = 'flex';
             document.getElementById('orderForm').reset();
             fetchServerData();
         } else {
             document.getElementById('alertErrorMsg').textContent = res.message;
-            if (alertDanger) alertDanger.style.display = 'flex';
+            alertDanger.style.display = 'flex';
         }
-    })
-    .catch(err => console.error("Error al registrar pedido:", err));
+    });
 }
 
 function renderOrdersTable() {
@@ -284,13 +238,11 @@ function renderOrdersTable() {
     }
 
     tbody.innerHTML = '';
-    orders.slice().reverse().forEach(o => {
-        const phoneInfo = o.phone ? `<br><small>Tel: ${o.phone}</small>` : '';
-        const notesInfo = o.notes ? `<br><small>Nota: ${o.notes}</small>` : '';
+    orders.forEach(o => {
         tbody.innerHTML += `
             <tr>
-                <td><strong>${o.client}</strong>${phoneInfo}</td>
-                <td>${o.product}${notesInfo}</td>
+                <td><strong>${o.client}</strong></td>
+                <td>${o.product}</td>
                 <td>${o.qty} kg</td>
                 <td><span class="badge badge-available">${o.status}</span></td>
             </tr>
@@ -308,14 +260,14 @@ function renderSalesTable() {
     }
 
     tbody.innerHTML = '';
-    salesHistory.slice().reverse().forEach(s => {
+    salesHistory.forEach(s => {
         tbody.innerHTML += `
             <tr>
                 <td><strong>${s.factura}</strong></td>
                 <td>${s.client}</td>
                 <td>${s.date}</td>
                 <td>${s.product}</td>
-                <td><strong>$${Number(s.total).toFixed(2)}</strong></td>
+                <td><strong>$${s.total.toFixed(2)}</strong></td>
             </tr>
         `;
     });
@@ -327,8 +279,8 @@ function updateParentStockInfo() {
     const display = document.getElementById('parentStockDisplay');
     if (!select || !display) return;
 
-    const prodId = parseInt(select.value, 10);
-    const product = products.find(p => Number(p.id) === prodId);
+    const prodId = parseInt(select.value);
+    const product = products.find(p => p.id === prodId);
     display.textContent = product ? product.qty : 0;
 }
 
@@ -349,7 +301,7 @@ function addSubpartRow() {
     div.className = 'subpart-row';
     div.innerHTML = `
         <select class="form-control subpart-select" required></select>
-        <input type="number" step="0.1" class="form-control subpart-qty" placeholder="Kg obtenidos" min="0.1" oninput="calculateLoss()" required>
+        <input type="number" step="0.1" class="form-control subpart-qty" placeholder="Kg obtenidos" min="0" oninput="calculateLoss()" required>
         <button type="button" class="btn-delete-row" onclick="removeSubpartRow(this)"><i class="fa-solid fa-trash"></i></button>
     `;
 
@@ -398,14 +350,14 @@ function calculateLoss() {
 
 function processDespiece(e) {
     e.preventDefault();
-    const parentId = parseInt(document.getElementById('parentProductSelect').value, 10);
+    const parentId = parseInt(document.getElementById('parentProductSelect').value);
     const parentWeight = parseFloat(document.getElementById('parentWeightToProcess').value);
 
     const rows = document.querySelectorAll('.subpart-row');
     let subparts = [];
 
     for (let row of rows) {
-        const subId = parseInt(row.querySelector('.subpart-select').value, 10);
+        const subId = parseInt(row.querySelector('.subpart-select').value);
         const subQty = parseFloat(row.querySelector('.subpart-qty').value);
 
         if (!subId || isNaN(subQty) || subQty <= 0) {
@@ -436,8 +388,7 @@ function processDespiece(e) {
             calculateLoss();
             fetchServerData();
         }
-    })
-    .catch(err => console.error("Error al procesar despiece:", err));
+    });
 }
 
 function renderDespieceHistory() {
@@ -450,7 +401,7 @@ function renderDespieceHistory() {
     }
 
     tbody.innerHTML = '';
-    despieceHistory.slice().reverse().forEach(h => {
+    despieceHistory.forEach(h => {
         tbody.innerHTML += `
             <tr>
                 <td>${h.date}</td>
@@ -495,14 +446,13 @@ function initCharts() {
             options: { responsive: true }
         });
     }
-
     window.addEventListener("focus", () => {
-        fetchServerData();
-    });
+    fetchServerData();
+});
 
-    document.addEventListener("visibilitychange", () => {
-        if (!document.hidden) {
-            fetchServerData();
-        }
-    });
+document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) {
+        fetchServerData();
+    }
+});
 }
