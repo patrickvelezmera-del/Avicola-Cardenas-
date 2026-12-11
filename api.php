@@ -14,14 +14,12 @@ function fail_json($message) {
     exit;
 }
 
-// Bloqueo para que dos peticiones simultáneas no se pisen entre sí
 $lockHandle = @fopen(LOCK_FILE, 'c');
 if (!$lockHandle) {
     fail_json('El servidor no puede escribir en la carpeta. Dale permisos de escritura a la carpeta del proyecto.');
 }
 flock($lockHandle, LOCK_EX);
 
-// Datos iniciales (sincronizados con los 12 productos de Avícola Cárdenas)
 $db = [
     'products' => [
         ['id' => 1,  'name' => 'Pollo Entero',      'type' => 'producto', 'price' => 3.50, 'qty' => 50],
@@ -50,7 +48,6 @@ if (file_exists(DATA_FILE)) {
     }
 }
 
-// Se guarda automáticamente al terminar cada petición
 register_shutdown_function(function () use (&$db, $lockHandle) {
     file_put_contents(DATA_FILE, json_encode($db, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
     flock($lockHandle, LOCK_UN);
@@ -135,6 +132,8 @@ switch ($action) {
 
     case 'create_order':
         $client = trim($_POST['client'] ?? '');
+        $phone = trim($_POST['phone'] ?? '');
+        $notes = trim($_POST['notes'] ?? '');
         $prodId = intval($_POST['product_id'] ?? 0);
         $qty = floatval($_POST['qty'] ?? 0);
 
@@ -157,18 +156,24 @@ switch ($action) {
                 $p['qty'] = round((float)$p['qty'] - $qty, 2);
                 $total = round($qty * (float)$p['price'], 2);
                 $factura = 'FAC-' . (1000 + count($db['sales']) + 1);
+                $today = date('d/m/Y');
 
                 $db['orders'][] = [
+                    'factura' => $factura,
                     'client' => $client,
+                    'phone' => $phone,
+                    'notes' => $notes,
+                    'date' => $today,
                     'product' => $p['name'],
                     'qty' => round($qty, 2),
+                    'total' => $total,
                     'status' => 'Completado'
                 ];
 
                 $db['sales'][] = [
                     'factura' => $factura,
                     'client' => $client,
-                    'date' => date('d/m/Y'),
+                    'date' => $today,
                     'product' => $p['name'],
                     'total' => $total
                 ];
@@ -246,7 +251,6 @@ switch ($action) {
             exit;
         }
 
-        // Deducir peso de la pieza matriz
         $db['products'][$parentIndex]['qty'] = round(
             (float)$db['products'][$parentIndex]['qty'] - $parentWeight,
             2
