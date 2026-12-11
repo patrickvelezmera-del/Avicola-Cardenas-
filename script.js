@@ -12,6 +12,7 @@ document.addEventListener('DOMContentLoaded', () => {
     fetchServerData();
     initSubpartRows();
     initCharts();
+    setInterval(fetchServerData, 5000);
 });
 
 // Petición AJAX para obtener el estado completo del backend PHP (api.php)
@@ -45,7 +46,8 @@ function switchTab(tabId, element) {
     document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
     document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
     
-    document.getElementById(tabId).classList.add('active');
+    const target = document.getElementById(tabId);
+    if (target) target.classList.add('active');
     if (element) element.classList.add('active');
 }
 
@@ -176,7 +178,8 @@ function renderMetrics() {
 
 function addNewProduct(e) {
     e.preventDefault();
-    const type = document.getElementById('newProdType').value;
+    const typeEl = document.getElementById('newProdType');
+    const type = typeEl ? typeEl.value : 'pieza';
     const name = document.getElementById('newProdName').value.trim();
     const price = parseFloat(document.getElementById('newProdPrice').value);
     const qty = parseFloat(document.getElementById('newProdQty').value);
@@ -202,9 +205,10 @@ function addNewProduct(e) {
 
 function addStock(e) {
     e.preventDefault();
-    const prodId = parseInt(document.getElementById('purchaseProductSelect').value);
+    const prodId = parseInt(document.getElementById('purchaseProductSelect').value, 10);
     const qty = parseFloat(document.getElementById('purchaseQty').value);
-    const cost = parseFloat(document.getElementById('purchaseCost').value) || 0;
+    const costInput = document.getElementById('purchaseCost');
+    const cost = costInput ? (parseFloat(costInput.value) || 0) : 0;
 
     const formData = new FormData();
     formData.append('action', 'add_stock');
@@ -229,7 +233,7 @@ function updateStockDisplay() {
     const display = document.getElementById('stockDisplay');
     if (!select || !display) return;
 
-    const prodId = parseInt(select.value);
+    const prodId = parseInt(select.value, 10);
     const product = products.find(p => Number(p.id) === prodId);
     display.textContent = product ? product.qty : 0;
 }
@@ -237,7 +241,7 @@ function updateStockDisplay() {
 function handleOrder(e) {
     e.preventDefault();
     const client = document.getElementById('clientName').value.trim();
-    const prodId = parseInt(document.getElementById('productSelect').value);
+    const prodId = parseInt(document.getElementById('productSelect').value, 10);
     const qty = parseFloat(document.getElementById('orderQty').value);
 
     const alertSuccess = document.getElementById('alertSuccess');
@@ -259,12 +263,12 @@ function handleOrder(e) {
     .then(res => {
         if (res.success) {
             document.getElementById('alertMsg').textContent = res.message;
-            alertSuccess.style.display = 'flex';
+            if (alertSuccess) alertSuccess.style.display = 'flex';
             document.getElementById('orderForm').reset();
             fetchServerData();
         } else {
             document.getElementById('alertErrorMsg').textContent = res.message;
-            alertDanger.style.display = 'flex';
+            if (alertDanger) alertDanger.style.display = 'flex';
         }
     })
     .catch(err => console.error("Error al registrar pedido:", err));
@@ -280,11 +284,13 @@ function renderOrdersTable() {
     }
 
     tbody.innerHTML = '';
-    orders.forEach(o => {
+    orders.slice().reverse().forEach(o => {
+        const phoneInfo = o.phone ? `<br><small>Tel: ${o.phone}</small>` : '';
+        const notesInfo = o.notes ? `<br><small>Nota: ${o.notes}</small>` : '';
         tbody.innerHTML += `
             <tr>
-                <td><strong>${o.client}</strong></td>
-                <td>${o.product}</td>
+                <td><strong>${o.client}</strong>${phoneInfo}</td>
+                <td>${o.product}${notesInfo}</td>
                 <td>${o.qty} kg</td>
                 <td><span class="badge badge-available">${o.status}</span></td>
             </tr>
@@ -302,7 +308,7 @@ function renderSalesTable() {
     }
 
     tbody.innerHTML = '';
-    salesHistory.forEach(s => {
+    salesHistory.slice().reverse().forEach(s => {
         tbody.innerHTML += `
             <tr>
                 <td><strong>${s.factura}</strong></td>
@@ -321,7 +327,7 @@ function updateParentStockInfo() {
     const display = document.getElementById('parentStockDisplay');
     if (!select || !display) return;
 
-    const prodId = parseInt(select.value);
+    const prodId = parseInt(select.value, 10);
     const product = products.find(p => Number(p.id) === prodId);
     display.textContent = product ? product.qty : 0;
 }
@@ -392,14 +398,14 @@ function calculateLoss() {
 
 function processDespiece(e) {
     e.preventDefault();
-    const parentId = parseInt(document.getElementById('parentProductSelect').value);
+    const parentId = parseInt(document.getElementById('parentProductSelect').value, 10);
     const parentWeight = parseFloat(document.getElementById('parentWeightToProcess').value);
 
     const rows = document.querySelectorAll('.subpart-row');
     let subparts = [];
 
     for (let row of rows) {
-        const subId = parseInt(row.querySelector('.subpart-select').value);
+        const subId = parseInt(row.querySelector('.subpart-select').value, 10);
         const subQty = parseFloat(row.querySelector('.subpart-qty').value);
 
         if (!subId || isNaN(subQty) || subQty <= 0) {
@@ -444,7 +450,7 @@ function renderDespieceHistory() {
     }
 
     tbody.innerHTML = '';
-    despieceHistory.forEach(h => {
+    despieceHistory.slice().reverse().forEach(h => {
         tbody.innerHTML += `
             <tr>
                 <td>${h.date}</td>
