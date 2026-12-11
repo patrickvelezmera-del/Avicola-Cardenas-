@@ -1,5 +1,5 @@
 // ============================================================================
-// CRÍO POLLO - CLIENT SIDE JAVASCRIPT
+// AVÍCOLA CÁRDENAS - CLIENT SIDE JAVASCRIPT
 // Sincronización en vivo con el backend PHP (api.php)
 // ============================================================================
 
@@ -52,6 +52,7 @@ function switchTab(tabId, element) {
 // Renderizado de vistas y elementos
 function renderAll() {
     renderSelects();
+    renderCatalogTable();
     renderProductsTable();
     renderInventoryTable();
     renderMetrics();
@@ -62,20 +63,52 @@ function renderSelects() {
     const purchaseSelect = document.getElementById('purchaseProductSelect');
     const parentSelect = document.getElementById('parentProductSelect');
 
+    const prevProd = productSelect ? productSelect.value : '';
+    const prevPurch = purchaseSelect ? purchaseSelect.value : '';
+    const prevParent = parentSelect ? parentSelect.value : '';
+
     let optionsHTML = '<option value="">-- Seleccionar Producto --</option>';
-    let parentOptionsHTML = '<option value="">-- Seleccionar Producto --</option>';
+    let parentOptionsHTML = '<option value="">-- Seleccionar Pieza Matriz --</option>';
+
     products.forEach(p => {
-        optionsHTML += `<option value="${p.id}">${p.name} ($${p.price.toFixed(2)}/kg)</option>`;
+        optionsHTML += `<option value="${p.id}">${p.name} ($${Number(p.price).toFixed(2)}/kg)</option>`;
         parentOptionsHTML += `<option value="${p.id}">${p.name}</option>`;
     });
 
-    if (productSelect) productSelect.innerHTML = optionsHTML;
-    if (purchaseSelect) purchaseSelect.innerHTML = optionsHTML;
-    if (parentSelect) parentSelect.innerHTML = parentOptionsHTML;
+    if (productSelect) {
+        productSelect.innerHTML = optionsHTML;
+        productSelect.value = prevProd;
+    }
+    if (purchaseSelect) {
+        purchaseSelect.innerHTML = optionsHTML;
+        purchaseSelect.value = prevPurch;
+    }
+    if (parentSelect) {
+        parentSelect.innerHTML = parentOptionsHTML;
+        parentSelect.value = prevParent;
+    }
 
     updateStockDisplay();
     updateParentStockInfo();
     updateSubpartOptions();
+}
+
+function renderCatalogTable() {
+    const tbody = document.getElementById('catalogTableBody');
+    if (!tbody || products.length === 0) return;
+
+    tbody.innerHTML = '';
+    products.forEach(p => {
+        const catLabel = p.type === 'producto' ? 'Producto Entero' : 'Pieza / Corte';
+        tbody.innerHTML += `
+            <tr>
+                <td>#${p.id}</td>
+                <td>${catLabel}</td>
+                <td><strong>${p.name}</strong></td>
+                <td>$${Number(p.price).toFixed(2)}</td>
+            </tr>
+        `;
+    });
 }
 
 function renderProductsTable() {
@@ -87,10 +120,10 @@ function renderProductsTable() {
         let badgeClass = 'badge-available';
         let badgeText = 'Disponible';
 
-        if (p.qty === 0) {
+        if (Number(p.qty) === 0) {
             badgeClass = 'badge-out';
             badgeText = 'Agotado';
-        } else if (p.qty < 10) {
+        } else if (Number(p.qty) < 10) {
             badgeClass = 'badge-warning';
             badgeText = 'Stock Bajo';
         }
@@ -99,7 +132,7 @@ function renderProductsTable() {
             <tr>
                 <td><strong>${p.name}</strong></td>
                 <td>${p.qty} kg</td>
-                <td>$${p.price.toFixed(2)}</td>
+                <td>$${Number(p.price).toFixed(2)}</td>
                 <td><span class="badge ${badgeClass}">${badgeText}</span></td>
             </tr>
         `;
@@ -112,16 +145,16 @@ function renderInventoryTable() {
 
     tbody.innerHTML = '';
     products.forEach(p => {
-        const totalValue = p.qty * p.price;
-        let badgeClass = p.qty > 0 ? 'badge-available' : 'badge-out';
-        let badgeText = p.qty > 0 ? 'En Cámara' : 'Sin Stock';
+        const totalValue = Number(p.qty) * Number(p.price);
+        let badgeClass = Number(p.qty) > 0 ? 'badge-available' : 'badge-out';
+        let badgeText = Number(p.qty) > 0 ? 'En Cámara' : 'Sin Stock';
 
         tbody.innerHTML += `
             <tr>
                 <td>#${p.id}</td>
                 <td><strong>${p.name}</strong></td>
                 <td>${p.qty} kg</td>
-                <td>$${p.price.toFixed(2)}</td>
+                <td>$${Number(p.price).toFixed(2)}</td>
                 <td><strong>$${totalValue.toFixed(2)}</strong></td>
                 <td><span class="badge ${badgeClass}">${badgeText}</span></td>
             </tr>
@@ -143,12 +176,14 @@ function renderMetrics() {
 
 function addNewProduct(e) {
     e.preventDefault();
+    const type = document.getElementById('newProdType').value;
     const name = document.getElementById('newProdName').value.trim();
     const price = parseFloat(document.getElementById('newProdPrice').value);
     const qty = parseFloat(document.getElementById('newProdQty').value);
 
     const formData = new FormData();
     formData.append('action', 'add_product');
+    formData.append('type', type);
     formData.append('name', name);
     formData.append('price', price);
     formData.append('qty', qty);
@@ -161,18 +196,21 @@ function addNewProduct(e) {
             document.getElementById('productForm').reset();
             fetchServerData();
         }
-    });
+    })
+    .catch(err => console.error("Error al registrar producto:", err));
 }
 
 function addStock(e) {
     e.preventDefault();
     const prodId = parseInt(document.getElementById('purchaseProductSelect').value);
     const qty = parseFloat(document.getElementById('purchaseQty').value);
+    const cost = parseFloat(document.getElementById('purchaseCost').value) || 0;
 
     const formData = new FormData();
     formData.append('action', 'add_stock');
     formData.append('product_id', prodId);
     formData.append('qty', qty);
+    formData.append('cost', cost);
 
     fetch('api.php', { method: 'POST', body: formData })
     .then(res => res.json())
@@ -182,7 +220,8 @@ function addStock(e) {
             document.getElementById('purchaseForm').reset();
             fetchServerData();
         }
-    });
+    })
+    .catch(err => console.error("Error al registrar compra:", err));
 }
 
 function updateStockDisplay() {
@@ -191,7 +230,7 @@ function updateStockDisplay() {
     if (!select || !display) return;
 
     const prodId = parseInt(select.value);
-    const product = products.find(p => p.id === prodId);
+    const product = products.find(p => Number(p.id) === prodId);
     display.textContent = product ? product.qty : 0;
 }
 
@@ -205,7 +244,9 @@ function handleOrder(e) {
     const alertWarning = document.getElementById('alertWarning');
     const alertDanger = document.getElementById('alertDanger');
 
-    [alertSuccess, alertWarning, alertDanger].forEach(a => a.style.display = 'none');
+    [alertSuccess, alertWarning, alertDanger].forEach(a => {
+        if (a) a.style.display = 'none';
+    });
 
     const formData = new FormData();
     formData.append('action', 'create_order');
@@ -225,7 +266,8 @@ function handleOrder(e) {
             document.getElementById('alertErrorMsg').textContent = res.message;
             alertDanger.style.display = 'flex';
         }
-    });
+    })
+    .catch(err => console.error("Error al registrar pedido:", err));
 }
 
 function renderOrdersTable() {
@@ -267,7 +309,7 @@ function renderSalesTable() {
                 <td>${s.client}</td>
                 <td>${s.date}</td>
                 <td>${s.product}</td>
-                <td><strong>$${s.total.toFixed(2)}</strong></td>
+                <td><strong>$${Number(s.total).toFixed(2)}</strong></td>
             </tr>
         `;
     });
@@ -280,7 +322,7 @@ function updateParentStockInfo() {
     if (!select || !display) return;
 
     const prodId = parseInt(select.value);
-    const product = products.find(p => p.id === prodId);
+    const product = products.find(p => Number(p.id) === prodId);
     display.textContent = product ? product.qty : 0;
 }
 
@@ -301,7 +343,7 @@ function addSubpartRow() {
     div.className = 'subpart-row';
     div.innerHTML = `
         <select class="form-control subpart-select" required></select>
-        <input type="number" step="0.1" class="form-control subpart-qty" placeholder="Kg obtenidos" min="0" oninput="calculateLoss()" required>
+        <input type="number" step="0.1" class="form-control subpart-qty" placeholder="Kg obtenidos" min="0.1" oninput="calculateLoss()" required>
         <button type="button" class="btn-delete-row" onclick="removeSubpartRow(this)"><i class="fa-solid fa-trash"></i></button>
     `;
 
@@ -388,7 +430,8 @@ function processDespiece(e) {
             calculateLoss();
             fetchServerData();
         }
-    });
+    })
+    .catch(err => console.error("Error al procesar despiece:", err));
 }
 
 function renderDespieceHistory() {
@@ -446,13 +489,14 @@ function initCharts() {
             options: { responsive: true }
         });
     }
-    window.addEventListener("focus", () => {
-    fetchServerData();
-});
 
-document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) {
+    window.addEventListener("focus", () => {
         fetchServerData();
-    }
-});
+    });
+
+    document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) {
+            fetchServerData();
+        }
+    });
 }
