@@ -1,0 +1,154 @@
+{
+  "products": [
+    {
+      "id": 1,
+      "name": "Pollo Entero",
+      "type": "producto",
+      "price": 3.5,
+      "qty": 47.7
+    },
+    {
+      "id": 2,
+      "name": "Pierna con Muslo",
+      "type": "pieza",
+      "price": 3.8,
+      "qty": 23
+    },
+    {
+      "id": 3,
+      "name": "Pechuga Entera",
+      "type": "pieza",
+      "price": 4.2,
+      "qty": 25
+    },
+    {
+      "id": 4,
+      "name": "Filete de Pechuga",
+      "type": "pieza",
+      "price": 5.8,
+      "qty": 25
+    },
+    {
+      "id": 5,
+      "name": "Alas Enteras",
+      "type": "pieza",
+      "price": 4,
+      "qty": 20
+    },
+    {
+      "id": 6,
+      "name": "Costilla Matriz",
+      "type": "producto",
+      "price": 3.2,
+      "qty": 60
+    },
+    {
+      "id": 7,
+      "name": "Menudencias",
+      "type": "pieza",
+      "price": 2,
+      "qty": 12.5
+    },
+    {
+      "id": 8,
+      "name": "Mitad de Pechuga",
+      "type": "pieza",
+      "price": 4.3,
+      "qty": 20
+    },
+    {
+      "id": 9,
+      "name": "Mollejas",
+      "type": "pieza",
+      "price": 2.5,
+      "qty": 15
+    },
+    {
+      "id": 10,
+      "name": "Rabadilla",
+      "type": "pieza",
+      "price": 1.8,
+      "qty": 18
+    },
+    {
+      "id": 11,
+      "name": "Entrepierna",
+      "type": "pieza",
+      "price": 3.9,
+      "qty": 25
+    },
+    {
+      "id": 12,
+      "name": "Muslo",
+      "type": "pieza",
+      "price": 3.7,
+      "qty": 37.5
+    }
+  ],
+  "orders": [
+    {
+      "client": "gia garcia",
+      "product": "Pechuga Entera",
+      "qty": 2.5,
+      "status": "Completado"
+    },
+    {
+      "client": "gia garcia",
+      "product": "Menudencias",
+      "qty": 2.5,
+      "status": "Completado"
+    },
+    {
+      "client": "gia garcia",
+      "product": "Pechuga Entera",
+      "qty": 2.5,
+      "status": "Completado"
+    },
+    {
+      "client": "gia garcia",
+      "product": "Muslo",
+      "qty": 2.5,
+      "status": "Completado"
+    }
+  ],
+  "sales": [
+    {
+      "factura": "FAC-1001",
+      "client": "gia garcia",
+      "date": "10/12/2026",
+      "product": "Pechuga Entera",
+      "total": 10.5
+    },
+    {
+      "factura": "FAC-1002",
+      "client": "gia garcia",
+      "date": "10/12/2026",
+      "product": "Menudencias",
+      "total": 3.75
+    },
+    {
+      "factura": "FAC-1003",
+      "client": "gia garcia",
+      "date": "10/12/2026",
+      "product": "Pechuga Entera",
+      "total": 10.5
+    },
+    {
+      "factura": "FAC-1004",
+      "client": "gia garcia",
+      "date": "10/12/2026",
+      "product": "Muslo",
+      "total": 9.5
+    }
+  ],
+  "purchases": [],
+  "despiece_history": [
+    {
+      "date": "10/12/2026",
+      "parent": "Pollo Entero",
+      "processedWeight": 2.3,
+      "derived": "Pollo Entero (2.3kg)",
+      "merma": 0
+    }
+  ]
+}
