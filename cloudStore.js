@@ -3,7 +3,7 @@
 // Persistencia compartida para GitHub Pages mediante Firebase Realtime Database
 // ============================================================================
 
-const FIREBASE_DB_URL = "https://avicola-cardenas-default-rtdb.firebaseio.com/";
+const FIREBASE_DB_URL = "https://avicola-cardenas-default-rtdb.firebaseio.com";
 const CLOUD_NODE_URL = `${FIREBASE_DB_URL}/avicola_cardenas.json`;
 
 const DEFAULT_CLOUD_STATE = {
